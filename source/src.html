@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Petri Dish</title>
+<link rel="artifact-thumbnail" href="thumb.jpg">
+<meta name="claude:search" content="Petri Dish is a 30-second swipe game set in a glowing petri dish. You drag through four kinds of bioluminescent bacteria (Oort Cloud, Michelangelo, Super Mommy and the villain Dawkings) to link them, then a Big Bang turns your links into a civilization with its own culture, look, sound and three memes. Dark cosmic look with neon cells; a creation toy with 15 endings to discover.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Manrope:wght@200;300;400;600;700;800&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: playful cosmic lab; a microscope slide that is secretly a universe
+   IDEA: the stage is a petri dish under the eyepiece; life gets made inside it
+   PICTURE: the generated dish, with the four glowing bacteria living and drifting in it
+   COLOUR and TYPE: near-black #05040a, four strain colours as the only hues; Syne 800 titles, Manrope text, Anton for memes
+   LAYOUT: one phone-shaped stage; counters on top, dish in the middle, timer below; title, genes, tally and result slide over it */
+:root{color-scheme:dark;--bg:#05040a;--ink:#f3effa;--mute:#a7a1ba;--line:rgba(255,255,255,.12);--panel:rgba(14,11,24,.82);
+--oort:#FF7A5C;--mich:#4DA8FF;--mommy:#FF3EB5;--dawk:#C6F432;--warn:#ff5a6a}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid #fff;outline-offset:3px}
+h1,h2,h3{margin:0;font-family:Syne,Manrope,sans-serif;line-height:1.05;text-wrap:balance}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#page{position:fixed;inset:0;display:grid;place-items:center;background:var(--bg);overflow:hidden}
+#backdrop{position:absolute;inset:-60px;background-position:center;background-size:cover;filter:blur(36px) brightness(.5) saturate(1.2);opacity:.85}
+#stage{position:relative;width:min(100vw,460px);height:100vh;height:100dvh;max-height:920px;overflow:hidden;background:#000;user-select:none;-webkit-user-select:none}
+@media (min-width:521px) and (min-height:700px){#stage{height:min(96dvh,900px);border-radius:28px;box-shadow:0 0 0 1px rgba(255,255,255,.09),0 30px 120px rgba(110,60,255,.28)}}
+@media (min-width:900px) and (min-aspect-ratio:11/10){#stage{width:100vw;height:100vh;height:100dvh;max-height:none;border-radius:0;box-shadow:none}#cv{cursor:default}#cv.aim{cursor:crosshair}}
+#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+.screen{position:absolute;inset:0;display:flex;flex-direction:column;z-index:5}
+.btn{min-height:48px;padding:12px 22px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.06);font-weight:700;font-size:16px;backdrop-filter:blur(6px)}
+.btn.primary{background:#f3effa;color:#0b0812;border-color:transparent;font-size:17px;padding:14px 30px;box-shadow:0 0 30px rgba(255,255,255,.12)}
+.btn:active{transform:scale(.97)}
+.ico{width:1em;height:1em;display:inline-block;vertical-align:-.12em}
+#mute{position:absolute;top:12px;right:12px;z-index:20;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:rgba(10,8,18,.6);display:grid;place-items:center}
+#mute svg{width:20px;height:20px}
+</style>
+<div id="page"><div id="backdrop"></div>
+<main id="stage" aria-label="Petri Dish game">
+<canvas id="cv"></canvas>
+
+<style>
+#title{justify-content:space-between;align-items:center;text-align:center;padding:18px 22px calc(26px + env(safe-area-inset-bottom));background:linear-gradient(rgba(0,0,0,.78),rgba(0,0,0,0) 190px,rgba(0,0,0,0) 62%,rgba(0,0,0,.7))}
+.logo{font-family:Manrope,system-ui,sans-serif;font-size:clamp(44px,12.5vw,62px);font-weight:200;letter-spacing:-.035em;color:#f4f2f8;line-height:1}
+.sub{margin:12px auto 0;max-width:27ch;color:#a9a6b3;font-size:15px;line-height:1.45;letter-spacing:.01em;text-shadow:0 1px 8px #000}
+.titleFoot{display:grid;gap:12px;justify-items:center}
+.found{color:var(--mute);font-size:14px;margin:0}
+.link{background:none;border:0;color:#d9d3ea;text-decoration:underline;text-underline-offset:4px;min-height:44px;padding:0 10px}
+@media (min-width:900px) and (min-aspect-ratio:11/10){#title{justify-content:center;gap:34px;background:radial-gradient(circle at 50% 50%,rgba(0,0,0,.6),rgba(0,0,0,.2) 26%,rgba(0,0,0,0) 40%)}
+.logo{font-size:clamp(72px,6.6vw,108px)}.sub{font-size:17px;max-width:34ch}.btn.primary{font-size:18px;padding:15px 38px}}
+</style>
+<section id="title" class="screen">
+  <div>
+    <h1 class="logo">Petri Dish</h1>
+    <p class="sub">Link the bacteria in 30 seconds. Light the Big Bang. Meet the life you made.</p>
+  </div>
+  <div class="titleFoot">
+    <button class="btn primary" id="startBtn">Create life</button>
+    <p class="found" id="foundTitle"></p>
+    <claude-share></claude-share>
+  </div>
+</section>
+
+<style>
+#intro{background:rgba(3,3,7,.88);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);padding:64px 18px calc(24px + env(safe-area-inset-bottom));overflow-y:auto;touch-action:pan-y}
+.iwrap{width:min(1180px,100%);margin:auto;display:flex;flex-direction:column;gap:16px}
+#intro h2{font:300 clamp(30px,8.4vw,40px)/1.08 Manrope,sans-serif;letter-spacing:-.03em}
+#intro .lead{margin:0;color:#a9a6b3;font-size:16px;max-width:54ch}
+.genes{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.gene{display:grid;grid-template-columns:84px minmax(0,1fr);gap:14px;align-items:center;align-content:start;border:1px solid var(--line);border-radius:18px;padding:12px;background:rgba(255,255,255,.025);margin:0}
+.gene img{width:84px;height:100px;object-fit:contain;filter:drop-shadow(0 0 12px var(--c))}
+.gene h3{display:flex;align-items:center;gap:7px;color:var(--c);font:700 18px/1.2 Manrope,sans-serif;margin:0}
+.gene h3 svg{width:15px;height:15px;flex:none}
+.gname{margin:2px 0 10px;font-size:13px;color:var(--mute);font-weight:600}
+.gene blockquote{margin:0;font-size:17px;line-height:1.4;color:#f1eef7;font-weight:400;text-wrap:pretty}
+.rule{margin:0;padding:12px 14px;border-radius:14px;background:rgba(198,244,50,.07);border:1px solid rgba(198,244,50,.25);font-size:14px;color:#e9f7c8}
+.iacts{display:flex;flex-direction:column;align-items:center;gap:2px}
+@media (min-width:900px) and (min-aspect-ratio:11/10){#intro{padding:56px 40px 36px}.iwrap{gap:20px}
+#intro h2{font-size:clamp(44px,4vw,60px);text-align:center}#intro .lead{text-align:center;margin:0 auto;font-size:18px}
+.genes{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}.gene{grid-template-columns:minmax(0,1fr);padding:18px 18px 20px;gap:10px}
+.gene img{width:100%;height:clamp(140px,26vh,250px)}.gene h3{font-size:21px}.gene blockquote{font-size:19px}.gene{align-items:start}
+.rule{max-width:760px;margin:0 auto;text-align:center;font-size:15px}}
+@media (min-width:900px) and (min-aspect-ratio:11/10) and (max-height:820px){#intro{padding:40px 32px 24px}.iwrap{gap:14px}#intro h2{font-size:40px}#intro .lead{font-size:16px}
+.gene{padding:14px 14px 16px;gap:8px}.gene img{height:clamp(110px,22vh,170px)}.gene h3{font-size:19px}.gname{margin-bottom:6px}.gene blockquote{font-size:17px}.rule{padding:10px 14px;font-size:14px}}
+</style>
+<section id="intro" class="screen" hidden aria-labelledby="introH"><div class="iwrap">
+  <h2 id="introH">What each gene stands for</h2>
+  <p class="lead">Every cell in the dish carries one of four genes. The ones you link in 30 seconds decide what kind of life you create.</p>
+  <div class="genes" id="genes"></div>
+  <p class="rule"><b>The one rule:</b> Dawkings makes your world bigger, but if more than a third of your cells are Dawkings, he takes over.</p>
+  <div class="iacts"><button class="btn primary" id="introGo">Play</button><button class="link" id="introBack">Back</button></div>
+</div></section>
+
+<style>
+#hud{position:absolute;inset:0;z-index:4;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;padding:12px 64px 0 12px}
+.chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.chip{display:flex;align-items:center;justify-content:center;gap:6px;height:40px;border-radius:12px;background:rgba(10,8,18,.66);border:1px solid var(--line);font:800 18px Manrope,sans-serif;color:var(--c);position:relative;transition:transform .15s}
+.chip svg{width:18px;height:18px}
+.chip .cimg,.chip .cname,#timerLbl{display:none}
+.chip.pulse{transform:scale(1.12)}
+.chip .meter{position:absolute;left:8px;right:8px;bottom:4px;height:3px;border-radius:2px;background:rgba(255,255,255,.12);overflow:visible}
+.chip .meter i{position:absolute;left:0;top:0;bottom:0;background:var(--dawk);border-radius:2px;width:0}
+.chip .meter u{position:absolute;left:33.3%;top:-3px;width:2px;height:9px;background:#fff;opacity:.8}
+.chip.warn{color:var(--warn);border-color:var(--warn);animation:shake .3s infinite}
+.chip.warn .meter i{background:var(--warn)}
+@keyframes shake{0%,100%{translate:0}25%{translate:-2px}75%{translate:2px}}
+.hudFoot{display:flex;flex-direction:column;align-items:center;padding-bottom:calc(18px + env(safe-area-inset-bottom));margin-right:-52px}
+#timer{font:800 44px/1 Syne,sans-serif;letter-spacing:-.02em;text-shadow:0 0 18px rgba(255,255,255,.35)}
+#timer.low{color:var(--warn)}
+#hint{margin:4px 0 0;font-size:14px;color:#d9d3ea;transition:opacity .6s}
+#warnTxt{margin:6px 0 0;font-size:13px;font-weight:700;color:var(--warn)}
+@media (min-width:900px) and (min-aspect-ratio:11/10){#hud{display:block;padding:0}
+.chips{position:absolute;left:clamp(20px,2.6vw,48px);top:50%;translate:0 -50%;width:var(--side,300px);grid-template-columns:minmax(0,1fr);gap:12px}
+.chip{height:auto;justify-content:flex-start;gap:10px;padding:12px 16px 16px 10px;border-radius:18px;font-size:32px;text-align:left}
+.chip .cimg{display:block;width:50px;height:54px;object-fit:contain;flex:none;filter:drop-shadow(0 0 10px var(--c))}
+.chip .cname{display:flex;flex-direction:column;flex:1;line-height:1.25;white-space:nowrap;overflow:hidden}.chip .cname b{font:800 16.5px Syne,sans-serif;color:var(--c);overflow:hidden;text-overflow:ellipsis}.chip .cname small{font-size:12.5px;color:var(--mute);font-weight:600;overflow:hidden;text-overflow:ellipsis}
+.chip svg{width:20px;height:20px}.chip .meter{left:12px;right:18px;bottom:7px;height:4px}.chip.pulse{transform:scale(1.04)}
+.hudFoot{position:absolute;right:clamp(20px,2.6vw,48px);top:50%;translate:0 -50%;width:var(--side,300px);margin:0;padding:0;text-align:center}
+#timer{font-size:120px}#timerLbl{display:block;margin:2px 0 14px;color:var(--mute);font-weight:700;font-size:15px}#hint{font-size:16px;max-width:24ch}#warnTxt{font-size:15px;max-width:22ch}}
+</style>
+<div id="hud" hidden>
+  <div class="chips" id="chips"></div>
+  <div class="hudFoot" aria-live="polite"><div id="timer">30</div><p id="timerLbl">seconds left</p><p id="hint">Drag through the glowing cells to link them</p><p id="warnTxt" hidden>Too much Dawkings. He is taking over.</p></div>
+</div>
+
+<style>
+#tally{justify-content:flex-end;padding:0 14px calc(22px + env(safe-area-inset-bottom));pointer-events:none}
+.tbox{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:14px 12px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.tgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;text-align:center}
+.tcell img{width:100%;height:58px;object-fit:contain}
+.tcell b{display:block;font:800 28px/1.1 Syne,sans-serif;color:var(--c)}
+.tcell span{display:block;font-size:12px;color:var(--mute);line-height:1.2}
+.tpop{margin:10px 0 0;text-align:center;font-weight:700;opacity:0;transition:opacity .4s}
+.tpop.on{opacity:1}
+@media (min-width:900px) and (min-aspect-ratio:11/10){#tally{align-items:center;padding-bottom:5vh}.tbox{width:min(640px,100%);padding:18px 20px}.tcell img{height:84px}.tcell b{font-size:34px}.tcell span{font-size:14px}.tpop{font-size:17px}}
+</style>
+<section id="tally" class="screen" hidden aria-live="polite">
+  <div class="tbox"><div class="tgrid" id="tgrid"></div><p class="tpop" id="tpop"></p></div>
+</section>
+
+<style>
+#result{background:linear-gradient(rgba(5,4,10,.55),rgba(5,4,10,.94) 300px);overflow-y:auto;touch-action:pan-y;padding:62px 20px calc(36px + env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch}
+#result>*{flex:none}.rwrap{display:flex;flex-direction:column}.rwrap>*{flex:none}
+.congrats{margin:0;color:#e8e3f4;font-weight:700;font-size:17px;min-height:3em}
+#planetCv{display:block;width:200px;height:200px;margin:4px auto 0}
+#rName{font-size:clamp(32px,9vw,42px);margin-top:6px;text-align:center}
+.tag{margin:8px auto 0;text-align:center;font-size:18px;color:#d9d3ea;font-style:italic;max-width:32ch}
+.stats{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:14px}
+.stats span{display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.04);font-weight:800;color:var(--c,#f3effa);font-size:15px}
+.stats svg{width:14px;height:14px}
+.size{margin:10px 0 0;text-align:center;color:var(--mute);font-size:15px}
+.block{margin-top:22px}
+.block h3,.memesH{font-size:20px;margin-bottom:6px}
+.block p{margin:0;color:#e2ddef;font-size:16.5px}
+.memesH{margin-top:28px}
+.carousel{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px;scrollbar-width:none}
+.carousel::-webkit-scrollbar{display:none}
+.meme{flex:0 0 100%;scroll-snap-align:center;margin:0}
+.meme canvas{width:100%;aspect-ratio:1;border-radius:16px;border:1px solid var(--line);display:block;background:#0b0912}
+.meme figcaption{display:flex;justify-content:space-between;align-items:center;margin-top:8px;color:var(--mute);font-size:14px}
+.mini{min-height:44px;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.05);font-weight:700;font-size:14px}
+.cnav{display:flex;justify-content:center;align-items:center;gap:14px;margin-top:6px}
+.cnav button{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:rgba(255,255,255,.05)}
+.dots{display:flex;gap:6px}.dots i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.25)}.dots i.on{background:#fff}
+.actions{display:grid;gap:10px;margin-top:26px}
+.actions .row{display:flex;gap:10px}.actions .row .btn{flex:1}
+#rFound{text-align:center;margin-top:16px}
+#toast{position:absolute;left:50%;bottom:28px;translate:-50% 0;z-index:30;background:#f3effa;color:#0b0812;font-weight:700;padding:10px 18px;border-radius:999px;font-size:15px;opacity:0;transition:opacity .3s;pointer-events:none}
+#toast.on{opacity:1}
+#dbg{position:absolute;left:8px;bottom:8px;z-index:40;font-size:13px}
+@media (min-width:900px) and (min-aspect-ratio:11/10){#result{padding:64px clamp(28px,4vw,72px) 56px;background:linear-gradient(rgba(5,4,10,.72),rgba(5,4,10,.95) 420px)}
+.rwrap{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);column-gap:clamp(32px,5vw,80px);max-width:1240px;margin:0 auto;width:100%;
+grid-template-areas:"hero text" "acts text" "memes memes";align-items:start}
+.rhero{grid-area:hero}.rtext{grid-area:text;align-self:center}.ractions{grid-area:acts}.rmemes{grid-area:memes}
+#planetCv{width:260px;height:260px}#rName{font-size:clamp(40px,3.4vw,54px)}.congrats{text-align:center;min-height:0}
+.block:first-child{margin-top:0}.block{margin-top:30px}.block h3{font-size:26px}.block p{font-size:19px;max-width:60ch;line-height:1.6}
+.memesH{margin-top:44px;font-size:26px}.carousel{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;overflow:visible}.meme{min-width:0}.cnav{display:none}
+.actions{margin-top:22px}}
+</style>
+<section id="result" class="screen" hidden aria-labelledby="rName"><div class="rwrap">
+  <div class="rhero">
+    <p class="congrats" id="congrats"></p>
+    <canvas id="planetCv" width="400" height="400" aria-hidden="true"></canvas>
+    <h2 id="rName"></h2>
+    <p class="tag" id="rTag"></p>
+    <div class="stats" id="rStats"></div>
+    <p class="size" id="rSize"></p>
+  </div>
+  <div class="rtext">
+    <div class="block"><h3>The culture</h3><p id="rCulture"></p></div>
+    <div class="block"><h3>Looks</h3><p id="rLooks"></p></div>
+    <div class="block"><h3>Sounds</h3><p id="rSounds"></p></div>
+  </div>
+  <div class="rmemes">
+    <h3 class="memesH">Three memes from this culture</h3>
+    <div class="carousel" id="memes" tabindex="0" aria-label="Memes, use arrow keys to move"></div>
+    <div class="cnav"><button id="mPrev" aria-label="Previous meme">&#8592;</button><div class="dots" id="mDots"></div><button id="mNext" aria-label="Next meme">&#8594;</button></div>
+  </div>
+  <div class="ractions">
+    <div class="actions">
+      <button class="btn primary" id="again">Play again</button>
+      <div class="row"><button class="btn" id="saveCard" hidden>Save image</button><button class="btn" id="copyText">Copy text</button></div>
+    </div>
+    <p class="found" id="rFound"></p>
+  </div>
+</div></section>
+
+<button id="mute" aria-label="Sound on" aria-pressed="false"></button>
+<div id="toast" role="status"></div>
+</main></div>
+
+<script>const SPR=/*SPRITES*/;</script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const TYPES=['oort','mich','mommy','dawk'];
+const INFO={
+  oort:{name:'Oort Cloud',gene:'The Dreamer Gene',line:'Wildly creative. Suspicious of everything. Sure the moon is watching.',col:'#FF7A5C',icon:'eye'},
+  mich:{name:'Michelangelo',gene:'The Perfection Gene',line:'Serious. Precise. Everything exactly in its place.',col:'#4DA8FF',icon:'square'},
+  mommy:{name:'Super Mommy',gene:'The Nurture Gene',line:'Warm. Loving. Overbearing. Did you eat?',col:'#FF3EB5',icon:'heart'},
+  dawk:{name:'Dawkings',gene:'The Selfish Gene',line:'Wants it all. Shares nothing. The villain.',col:'#C6F432',icon:'crown'}
+};
+const PATHS={eye:'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z',square:'M5 5h14v14H5z',
+  heart:'M12 20.5s-7.5-4.6-7.5-10.3A4.2 4.2 0 0 1 12 7.6a4.2 4.2 0 0 1 7.5 2.6c0 5.7-7.5 10.3-7.5 10.3z',
+  crown:'M3 18.5h18l-1.6-10.5-4.7 4.3L12 5.5l-2.7 6.8-4.7-4.3z'};
+const svgIcon=k=>k==='eye'
+  ?`<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="${PATHS.eye}" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="12" cy="12" r="3.4" fill="currentColor"/></svg>`
+  :`<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="${PATHS[k]}" fill="currentColor"/></svg>`;
+const P2D={};for(const k in PATHS)P2D[k]=new Path2D(PATHS[k]);
+function drawIcon(c,k,x,y,size,col){c.save();c.translate(x-size/2,y-size/2);c.scale(size/24,size/24);
+  if(k==='eye'){c.strokeStyle=col;c.lineWidth=2.4;c.stroke(P2D.eye);c.fillStyle=col;c.beginPath();c.arc(12,12,3.4,0,7);c.fill()}
+  else{c.fillStyle=col;c.fill(P2D[k])}c.restore()}
+const hexA=(h,a)=>{const n=parseInt(h.slice(1),16);return `rgba(${n>>16&255},${n>>8&255},${n&255},${a})`};
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const rnd=(a=0,b=1)=>a+Math.random()*(b-a);
+const ease=t=>1-Math.pow(1-clamp(t,0,1),3), easeIn=t=>Math.pow(clamp(t,0,1),3);
+
+/* ---------- results data (prewritten in the brief) ---------- */
+const RES=[
+{id:'pure_oort',name:'The Nebula of Maybe',tag:'Everyone is a genius. Everyone is being watched.',
+ culture:'A civilization of artists, inventors and prophets, none of whom has finished anything, because every idea reminds them of a better one. They trust no one, least of all the moon, which they believe has been taking notes since the beginning.',
+ looks:'Citizens shimmer in shifting rainbow colors and wear hats with extra eyes painted on the back, just in case. No two buildings are alike: each is shaped like whatever its architect dreamed the night before. One whole district is staircases leading to other staircases.',
+ sounds:'Theremins, wind chimes and whispered harmonies. Songs change key every few bars because the composer had a new idea. Everyone talks fast and says "wait, wait, wait" a lot.',
+ memes:[{t:'cap',sp:{s:'oort'},top:'Invented 400 things today',bot:'Finished zero. The moon saw.'},
+  {t:'two',p:[{sp:{s:'oort'},who:'Me',text:'has one idea'},{sp:{s:'oort',n:3},who:'Me, four seconds later',text:'has started a religion'}]},
+  {t:'post',sp:'oort',h:'@definitely_not_watched',text:'Stared at the sky for 6 hours. It stared back. Writing an opera about it. Do NOT tell the moon.',likes:'3,402'}]},
+{id:'pure_mich',name:'The Unfinished Perfect',tag:"Construction began 10,000 years ago. It's almost right.",
+ culture:"A civilization that has spent its entire history building one cathedral. It isn't finished, because it isn't perfect yet. Everyone has a job, a schedule and a ruler.",
+ looks:'Smooth, blue, symmetrical citizens who move only in straight lines and right angles. Cities are flawless grids where every street is the same width to the millimeter. The cathedral sits in the exact center, still covered in scaffolding.',
+ sounds:'Harpsichord, a metronome and the quiet scrape of a chisel. Nothing is ever improvised. The national anthem has been in rehearsal for 600 years and has never been performed in public.',
+ memes:[{t:'cap',sp:{s:'mich'},top:'One more tiny adjustment',bot:'Said in year 1, year 400 and today'},
+  {t:'two',p:[{sp:{s:'mich'},who:'',text:'The cathedral, 10,000 years ago'},{sp:{s:'mich',rot:1},who:'The cathedral now',text:'moved 1 mm to the left'}]},
+  {t:'post',sp:'mich',h:'@measure_twice_forever',text:'Day 3,650 of sanding the same step. Getting close. Do not walk on it. Do not look at it.',likes:'9,001'}]},
+{id:'pure_mommy',name:'The Motherland',tag:"Did you eat? You didn't eat.",
+ culture:"Everyone here is someone's mother, including the children. Nobody has ever been hungry or cold, or been allowed out without a jacket. There is no crime, because someone would find out and be very disappointed.",
+ looks:'Big, soft, star-shaped citizens in pinks and magentas, always reaching out to hug someone. Houses are round and warm, with a pie cooling in every window. The streets are carpeted so nobody scrapes a knee.',
+ sounds:'Humming lullabies, a kettle about to boil and a hundred voices calling "come inside, it\'s getting dark." There is no word for goodbye, only "text me when you get home."',
+ memes:[{t:'cap',sp:{s:'mommy'},top:'You look thin',bot:'Have seven dinners'},
+  {t:'two',p:[{sp:{s:'mommy',scale:.55},who:'Me',text:"I'm going out for five minutes"},{sp:{s:'mommy',scale:1.18},who:'Mom',text:'take a coat, a snack, a flashlight and your brother'}]},
+  {t:'post',sp:'mommy',h:'@proud_of_you_always',text:'My baby linked his first cell today!!! Framed it. Made it a casserole. Told the whole galaxy.',likes:'48,700'}]},
+{id:'pure_dawk',name:'The Kingdom of One',tag:'Population: him.',
+ culture:'There used to be other people. Dawkings bought them. Now one magnificent bacterium owns the planet, its moons, the air and the concept of Tuesday. He is very lonely and says he is fine.',
+ looks:'A single towering, tree-shaped king with a crown of glowing branches, standing in a city of empty palaces. Every statue is of him, every coin is of him, and every mirror is technically also of him.',
+ sounds:'A bass drop, a cash register, then silence. Every morning he plays the national anthem to himself and claps at the end.',
+ memes:[{t:'cap',sp:{s:'dawk'},top:'Owns everything',bot:'Nobody to show it to'},
+  {t:'two',p:[{sp:{s:'dawk'},who:'Dawkings',text:'I need no one'},{sp:{s:'dawk',scale:.8},who:'Also Dawkings',text:'checks his post for likes every 4 seconds'}]},
+  {t:'post',sp:'dawk',h:'@dawkings',text:'Happy birthday to me. Best party ever. Ate all the cake. Nobody else came, because nobody else exists.',likes:'1 (his own)'}]},
+{id:'takeover_oort',name:'Imagination Inc.',tag:'Every idea you have is now his.',
+ culture:'This was a civilization of dreamers until Dawkings trademarked imagination. Now every invention, song and wild theory belongs to Dawkings Inc., and citizens pay a monthly fee to daydream. Ideas are still free. Thinking them is not.',
+ looks:'Dreamers whose rainbow shimmer has gone gray at the edges, each wearing a small lime-green barcode. Their wild buildings still stand, but each now has a velvet rope and a ticket booth. A giant crown-shaped billboard flashes "INSPIRATION™".',
+ sounds:'Theremin melodies interrupted by an ad every 8 bars. The music stops mid-note when your subscription runs out.',
+ memes:[{t:'cap',sp:{s:'oort'},top:'Had an original thought',bot:'Got a bill for it'},
+  {t:'two',p:[{sp:{s:'oort'},who:'Me',text:'what if birds could—'},{sp:{s:'dawk'},who:'Dawkings',text:"that'll be 4.99"}]},
+  {t:'post',sp:'dawk',h:'@dawkings',text:'Thrilled to announce I now own dreaming. Sleep responsibly. Snoring is a premium feature.',likes:'1 (he liked it himself)'}]},
+{id:'takeover_mich',name:'The Eternal Statue',tag:'Ten thousand perfectionists. One statue. Guess of whom.',
+ culture:'The perfectionists finally found something worth perfecting: a statue of Dawkings, which Dawkings commissioned, approved and named after himself. Every citizen works on it. It is now 9 km tall, and he still thinks the nose is a bit small.',
+ looks:'Tired blue citizens covered in marble dust, working on scaffolding that reaches the clouds. The whole city is a perfect grid pointing at the statue, and sunrise has been scheduled to happen behind his head.',
+ sounds:'Ten thousand chisels tapping in perfect sync, and now and then a booming voice from the top: "Bigger."',
+ memes:[{t:'cap',sp:{s:'mich'},top:'Carved his eyelashes for 40 years',bot:"He said 'make them pop'"},
+  {t:'two',p:[{sp:{s:'mich'},who:'Me',text:"it's finally perfect"},{sp:{s:'dawk'},who:'Dawkings',text:'make it taller. And make it more me.'}]},
+  {t:'post',sp:'dawk',h:'@dawkings',text:"My statue is 9 km tall. Some say that's too much. Those people now work on the base.",likes:'1 (his own)'}]},
+{id:'takeover_mommy',name:'The Golden Child',tag:"He's Mom's favorite. He made sure of it.",
+ culture:"Dawkings worked out that the fastest way to rule the world is to become every mother's favorite child. Now every mom on the planet sends him her pocket money, her best casserole and the last slice of pie. The other kids are told to be more like their brother.",
+ looks:'Pink citizens wearing lime-green "#1 SON" badges they did not choose. Every fridge displays his drawing, which is a drawing of himself. In the center of the city stands a gigantic high chair, where Dawkings is spoon-fed gold.',
+ sounds:'A thousand lullabies, all sung to one person, and the rattle of a piggy bank being emptied. Every bedtime story starts with "Once upon a time there was a perfect little boy..."',
+ memes:[{t:'cap',sp:{s:'dawk'},top:'Told Mom I love her',bot:'Inherited the planet'},
+  {t:'two',p:[{sp:{s:'mommy'},who:'Mom',text:"why can't you be more like your brother?"},{sp:{s:'dawk'},who:'Dawkings',text:'(holding every slice of the pie, smiling sweetly)'}]},
+  {t:'post',sp:'dawk',h:'@dawkings',text:"Called all 8 billion of my mothers today. Each one thinks she's my favorite. Each one sent money. Family is everything.",likes:'8,000,000,000'}]},
+{id:'pair_oort_mich',name:'The Republic of Exact Suspicion',tag:'Paranoid, but make it tidy.',
+ culture:'The truth is out there, and it has been alphabetized. Dreamers come up with the wildest theories, and perfectionists research them, cross-reference them and file them in color-coded binders. They have never been proven wrong, mostly because they have never finished checking.',
+ looks:'Citizens in tinfoil robes pressed flat with a ruler. Cities are perfect circles inside circles, "so you can see them coming from every direction," and every building has one painted eye, centered to the millimeter.',
+ sounds:'A theremin solo played strictly to a metronome; the metronome is under investigation. Everyone whispers, with perfect pronunciation.',
+ memes:[{t:'cap',sp:{s:'mich'},top:'They moved the painting 2 mm',bot:'They want me to know they moved it'},
+  {t:'two',p:[{sp:{s:'oort'},who:'Oort Cloud',text:'the moon is spying on us'},{sp:{s:'mich'},who:'Michelangelo',text:"I wrote a 900-page report. You're right. Your margins are wrong."}]},
+  {t:'post',sp:'oort',h:'@tinfoil_but_ironed',text:'New theory just dropped. 4,000 footnotes. Peer-reviewed by me, twice. Print double-sided, then burn it.',likes:'7,770'}]},
+{id:'pair_oort_mommy',name:'The Cozy Cult',tag:'Mom believes in you. Mom also believes the neighbors are lizards.',
+ culture:'A warm, loving society where every wild idea gets a gold star and a hug. Dreamers start a new religion on Monday, and their mothers have baked it a cake by Tuesday. Nobody is ever told their theory is wrong, only that they should wear a scarf while preaching it.',
+ looks:'Shimmering citizens in hand-knitted tinfoil sweaters. Houses look like teapots and temples at the same time, with prophecy drawings stuck to every fridge. Each family shrine holds a baby photo and a moon chart.',
+ sounds:'Lullabies sung over a theremin. Bedtime stories about the end of the world always finish with "...and then everyone had soup."',
+ memes:[{t:'cap',sp:{s:'mommy'},top:'Your theory about the sun is genius, sweetie',bot:'Now put on sunscreen'},
+  {t:'two',p:[{sp:{s:'oort'},who:'Me',text:"Mom, I've started a secret society"},{sp:{s:'mommy'},who:'Mom',text:'I made matching T-shirts and invited the whole street'}]},
+  {t:'post',sp:'mommy',h:'@cultmom_official',text:'So proud of my son for being chosen by the stars. Packed him a lunch for the mothership. Tinfoil on the sandwich, obviously.',likes:'22,450'}]},
+{id:'pair_oort_dawk',name:'The Prophet Market',tag:'The world ends Friday. Tickets are 9.99.',
+ culture:'Dreamers predict the end of the world, and Dawkings sells it. Every week brings a new apocalypse, with a deluxe edition and early access. The world has never actually ended, which Dawkings calls "a great problem to have."',
+ looks:'Citizens in sparkly robes with the price tags still on. The skyline is a forest of glowing billboards for doomsday bunkers, lucky crystals and subscriptions to the truth. The tallest tower is shaped like a crown, obviously.',
+ sounds:'Spooky choir chants cut off by cheerful jingles: "The END is near! Terms and conditions apply." The national anthem has a sponsor.',
+ memes:[{t:'cap',sp:{s:'dawk'},top:'The world ends tomorrow',bot:'Buy now, pay never'},
+  {t:'two',p:[{sp:{s:'oort'},who:'Oort Cloud',text:'I had a vision about the end of the world'},{sp:{s:'dawk'},who:'Dawkings',text:'love that for you. Sign here. I own the vision now.'}]},
+  {t:'post',sp:'dawk',h:'@doom_deals',text:'LAST CHANCE: apocalypse postponed AGAIN. Upgrade to Apocalypse Gold for a guaranteed spot at the next one.',likes:'66,600'}]},
+{id:'pair_mich_mommy',name:'The Bento Empire',tag:'Love, perfectly portioned.',
+ culture:'The best-organized, best-fed civilization in the universe. Every meal is measured, every child is labeled and every hug lasts exactly 4 seconds. It is a paradise, as long as you are home by 8:00 sharp.',
+ looks:"Calm blue and pink citizens in neatly ironed aprons. The cities are rows of identical cozy square houses, each with a labeled mailbox, a labeled garden and a labeled cat. Streets are swept twice a day: once by Michelangelo, and once more by Mom because she didn't trust it.",
+ sounds:'Harpsichord lullabies at exactly 40 decibels, a kitchen timer ticking and the soft click of lunchboxes closing. A chime announces bedtime at 20:00.',
+ memes:[{t:'cap',sp:{s:'mich'},top:'Mom said 4 peas',bot:'I counted 5. I have not recovered.'},
+  {t:'two',p:[{sp:{s:'mommy'},who:'Mom',text:'I packed your lunch'},{sp:{s:'mich'},who:'Me',text:'the rice is 2 grams over. But I love you.'}]},
+  {t:'post',sp:'mommy',h:'@labelmaker_mom',text:'Labeled my children again today. They were already labeled. Better safe than sorry.',likes:'31,200'}]},
+{id:'pair_mich_dawk',name:'The Efficiency',tag:'Your happiness has been optimized. Please do not touch it.',
+ culture:'Perfectionists build flawless systems, and Dawkings owns all of them. Every citizen has a productivity score, an assigned seat and a quarterly review. The trains always run on time, mostly because nobody is allowed to get off.',
+ looks:'Pale blue citizens in identical gray uniforms with tiny name badges. The city is a glass grid of identical offices, all lit the same way, around a lime-green headquarters shaped like a crown. Even the trees are planted in spreadsheet order.',
+ sounds:'A metronome, a printer and smooth elevator music at exactly the right tempo for maximum output. The anthem lasts 30 seconds and ends with a mandatory feedback survey.',
+ memes:[{t:'cap',sp:{s:'mich'},top:'Worked 23 hours',bot:"Rated 'meets expectations'"},
+  {t:'two',p:[{sp:{s:'mich'},who:'Me',text:'I made the system perfect'},{sp:{s:'dawk'},who:'Dawkings',text:'great. Now do it again, faster, for free.'}]},
+  {t:'post',sp:'dawk',h:'@dawkings_corp',text:'Proud to announce we have automated joy. Joy is now available Monday to Friday, 9 to 5. Please book in advance.',likes:'4,040'}]},
+{id:'pair_mommy_dawk',name:'The Family',tag:"Eat, you're too thin. Also, you owe the family.",
+ culture:'A close-knit dynasty where everyone is fed, protected and permanently in debt. Mom keeps the family warm, and Dawkings keeps the books. You can leave whenever you like, but Mom will cry, and Dawkings will send you an invoice for the crying.',
+ looks:'Warm pink citizens in fur coats and sunglasses, carrying gold-rimmed casserole dishes. They live in huge cozy mansions with velvet couches under plastic covers, one very long dinner table and a lime-green safe in every kitchen.',
+ sounds:'A slow, sentimental accordion waltz, clinking cutlery and someone in the next room saying "it\'s just business." Every family dinner ends with a toast and a contract.',
+ memes:[{t:'cap',sp:{s:'mommy'},top:'I made you dinner',bot:'Now you owe me a favor'},
+  {t:'two',p:[{sp:{s:'mommy'},who:'Mom',text:"you're family. There will always be a place for you here."},{sp:{s:'dawk'},who:'Dawkings',text:'at 14% interest'}]},
+  {t:'post',sp:'mommy',h:'@nonna_knows_everything',text:'Sunday lunch! 42 grandkids, 3 lasagnas, 1 small favor. Nobody asks questions. Love you all.',likes:'18,800'}]},
+{id:'humans',name:'Humans',tag:'Congratulations. You made people. Good luck.',
+ culture:'A bit of everything: dreamers, perfectionists, mothers and a few greedy villains, all sharing one small blue planet. They invented art, science, soup and taxes, and they argue about which one matters most. It is a mess, and it is kind of beautiful.',
+ looks:'Citizens of every shape and color, wearing whatever they like, which is usually comfy pants. Cities are part grid, part spiral and part chaos: a museum next to a bank next to a bakery next to a building nobody can explain.',
+ sounds:"Every song at once. Traffic, birdsong, a lullaby, a cash register and a theremin in somebody's garage. Somewhere, someone is always practicing the piano badly.",
+ memes:[{t:'cap',sp:{s:'all'},top:'Invented the internet',bot:'Used it for cat pictures'},
+  {t:'two',p:[{sp:{s:'mich'},who:'Science',text:'we have mapped the universe'},{sp:{s:'oort'},who:'Also humans',text:"ok but what's my star sign"}]},
+  {t:'post',sp:'mommy',h:'@just_a_human',text:"Went to work, called my mom, had a weird idea, bought something I didn't need. Normal day on Earth.",likes:'2,000,000,000'}]},
+{id:'rock',name:'A Rock',tag:"You created a rock. It's thriving.",
+ culture:'No cells were linked, so life took one look at the universe and decided to sit this one out. You made a rock instead. It does not dream, worry, fuss or scheme, which makes it the most peaceful civilization in the game.',
+ looks:'Gray. Roundish. A little shiny on one side when the light hits it.',
+ sounds:'Nothing at all. Then, after a long while, a tiny pebble falls off.',
+ memes:[{t:'cap',sp:{s:'rock'},top:'No thoughts',bot:'Just rock'},
+  {t:'two',p:[{sp:{s:'all'},who:'Other players',text:'created entire civilizations'},{sp:{s:'rock'},who:'Me',text:''}]},
+  {t:'post',sp:'rock',h:'@still_a_rock',text:'.',likes:'0'}]}
+];
+const RBY={};RES.forEach(r=>RBY[r.id]=r);
+
+function pickResult(counts,first){
+  const total=TYPES.reduce((s,k)=>s+counts[k],0);
+  if(total===0)return 'rock';
+  const share=k=>counts[k]/total;
+  const ranked=pool=>[...pool].sort((a,b)=>counts[b]-counts[a]||first[a]-first[b]);
+  if(share('dawk')>=0.6)return 'pure_dawk';
+  if(share('dawk')>1/3)return 'takeover_'+ranked(['oort','mich','mommy'])[0];
+  for(const k of ['oort','mich','mommy'])if(share(k)>=0.6)return 'pure_'+k;
+  if(total>=12&&TYPES.every(k=>share(k)>=0.2&&share(k)<=0.3))return 'humans';
+  const top=ranked(TYPES).slice(0,2);const pair=TYPES.filter(k=>top.includes(k));
+  return `pair_${pair[0]}_${pair[1]}`;
+}
+function sizeLine(id,pop){
+  if(id==='rock')return 'Population: 0';
+  if(id==='pure_dawk')return 'Population: 2 (it is one guy; he counts himself twice)';
+  if(pop<25)return `Population ${pop} · Village. A small village. Everyone knows everyone. Too well.`;
+  if(pop<60)return `Population ${pop} · Nation. A proper nation, with a flag, borders and strong opinions.`;
+  return `Population ${pop} · Empire. A galactic empire. They have already named three suns after themselves.`;
+}
+
+/* ---------- saved progress ---------- */
+const store={found:[],muted:false,seenIntro:false};
+try{Object.assign(store,JSON.parse(localStorage.getItem('cultured.v1')||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('cultured.v1',JSON.stringify(store))}catch(e){}};
+const foundText=()=>`${store.found.length} of ${RES.length} worlds discovered`;
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- images ---------- */
+const IMG={};
+const loads=Object.keys(SPR).map(k=>new Promise(res=>{const im=new Image();im.onload=im.onerror=()=>res();im.src=SPR[k];IMG[k]=im}));
+$('#backdrop').style.backgroundImage=`url(${SPR.space||SPR.bg})`;
+
+/* ---------- audio (synthesized) ---------- */
+const A={ctx:null};
+function audioInit(){
+  if(A.ctx){if(A.ctx.state==='suspended')A.ctx.resume().catch(()=>{});return}
+  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+  try{A.ctx=new AC()}catch(e){return}
+  const c=A.ctx;A.master=c.createGain();A.master.gain.value=store.muted?0:.75;
+  const comp=c.createDynamicsCompressor();A.master.connect(comp);comp.connect(c.destination);
+  const len=c.sampleRate*2,buf=c.createBuffer(1,len,c.sampleRate),d=buf.getChannelData(0);let last=0;
+  for(let i=0;i<len;i++){const w=Math.random()*2-1;last=(last+.02*w)/1.02;d[i]=w*.6+last*2}
+  A.noise=buf;
+}
+const hz=n=>261.63*Math.pow(2,n/12);
+function env(g,t,a,peak,hold,rel){g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+a);g.gain.setValueAtTime(peak,t+a+hold);g.gain.exponentialRampToValueAtTime(.0001,t+a+hold+rel)}
+function voice(type,n,t,dur,vol,dest){
+  const c=A.ctx;if(!c)return;dest=dest||A.master;const g=c.createGain();g.connect(dest);
+  const stopAt=t+dur+.8,oscs=[];
+  if(type==='oort'){const o=c.createOscillator();o.type='sine';o.frequency.setValueAtTime(hz(n)*.96,t);o.frequency.exponentialRampToValueAtTime(hz(n),t+.08);
+    const l=c.createOscillator(),lg=c.createGain();l.frequency.value=5.8;lg.gain.value=hz(n)*.013;l.connect(lg);lg.connect(o.frequency);oscs.push(o,l);o.connect(g);env(g,t,.05,vol,dur*.6,dur*.5+.2)}
+  else if(type==='mich'){const f=c.createBiquadFilter();f.type='lowpass';f.frequency.setValueAtTime(5200,t);f.frequency.exponentialRampToValueAtTime(900,t+.4);f.connect(g);
+    for(const [ty,m,v] of [['sawtooth',1,1],['square',2,.35]]){const o=c.createOscillator(),og=c.createGain();o.type=ty;o.frequency.value=hz(n)*m;og.gain.value=v;o.connect(og);og.connect(f);oscs.push(o)}
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.003);g.gain.exponentialRampToValueAtTime(.0001,t+.55+dur*.3)}
+  else if(type==='mommy'){const f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=720;f.Q.value=1.4;f.connect(g);
+    for(const cents of [-7,0,7]){const o=c.createOscillator();o.type='sawtooth';o.frequency.value=hz(n);o.detune.value=cents;o.connect(f);oscs.push(o)}
+    env(g,t,.09,vol*.8,dur*.7,dur*.4+.35)}
+  else if(type==='dawk'){const o=c.createOscillator();o.type='sine';o.frequency.setValueAtTime(hz(n-12),t);o.frequency.exponentialRampToValueAtTime(hz(n-12)*.86,t+dur+.3);o.connect(g);oscs.push(o);env(g,t,.012,vol*1.5,dur*.4,.4+dur*.3)}
+  else if(type==='coin'){[[987.8,0,.07],[1318.5,.07,.3]].forEach(([f,dt,d])=>{const o=c.createOscillator(),og=c.createGain();o.type='square';o.frequency.value=f;o.connect(og);og.connect(dest);env(og,t+dt,.004,vol*.25,d*.3,d*.7);o.start(t+dt);o.stop(t+dt+d+.1)});g.disconnect();return}
+  oscs.forEach(o=>{o.start(t);o.stop(stopAt)});setTimeout(()=>{try{g.disconnect()}catch(e){}},(stopAt-c.currentTime+.2)*1000);
+}
+const PENT=[0,2,4,7,9],BASE={oort:12,mich:12,mommy:0,dawk:0};
+function linkSound(type,i){if(!A.ctx)return;const t=A.ctx.currentTime+.01;const k=i%10;const n=BASE[type]+12*Math.floor(k/5)+PENT[k%5];
+  voice(type,n,t,.18,type==='mommy'?.16:type==='dawk'?.28:.2);if(type==='dawk')voice('coin',0,t+.02,.1,.6)}
+function noiseSrc(){const s=A.ctx.createBufferSource();s.buffer=A.noise;s.loop=true;return s}
+function tick(){if(!A.ctx)return;const c=A.ctx,t=c.currentTime,s=noiseSrc(),f=c.createBiquadFilter(),g=c.createGain();f.type='highpass';f.frequency.value=3000;s.connect(f);f.connect(g);g.connect(A.master);env(g,t,.002,.25,.01,.04);s.start(t);s.stop(t+.1)}
+function pad(on){const c=A.ctx;if(!c)return;
+  if(on&&!A.pad){const g=c.createGain(),f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=380;f.connect(g);g.connect(A.master);g.gain.setValueAtTime(0,c.currentTime);g.gain.linearRampToValueAtTime(.09,c.currentTime+1.5);
+    const os=[65.41,98,130.8].map((fr,i)=>{const o=c.createOscillator();o.type='triangle';o.frequency.value=fr;o.detune.value=i*4;o.connect(f);o.start();return o});
+    const r=noiseSrc(),rf=c.createBiquadFilter(),rg=c.createGain();rf.type='lowpass';rf.frequency.value=110;rg.gain.value=0;r.connect(rf);rf.connect(rg);rg.connect(A.master);r.start();
+    A.pad={g,os,r,rg}}
+  else if(!on&&A.pad){const p=A.pad;A.pad=null;const t=c.currentTime;p.g.gain.cancelScheduledValues(t);p.g.gain.setValueAtTime(p.g.gain.value,t);p.g.gain.linearRampToValueAtTime(0,t+.4);p.rg.gain.setTargetAtTime(0,t,.05);
+    setTimeout(()=>{p.os.forEach(o=>o.stop());p.r.stop()},600)}}
+function rumble(on){if(A.pad)A.pad.rg.gain.setTargetAtTime(on?.55:0,A.ctx.currentTime,.12)}
+function bangSounds(){const c=A.ctx;if(!c)return;const t=c.currentTime;
+  const s=noiseSrc(),f=c.createBiquadFilter(),g=c.createGain();f.type='bandpass';f.Q.value=2.5;f.frequency.setValueAtTime(180,t);f.frequency.exponentialRampToValueAtTime(3200,t+1);s.connect(f);f.connect(g);g.connect(A.master);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.5,t+.95);g.gain.linearRampToValueAtTime(0,t+1.02);s.start(t);s.stop(t+1.1);
+  const tb=t+1.3,o=c.createOscillator(),og=c.createGain();o.frequency.setValueAtTime(72,tb);o.frequency.exponentialRampToValueAtTime(26,tb+1.3);o.connect(og);og.connect(A.master);env(og,tb,.01,1,.15,1.4);o.start(tb);o.stop(tb+1.8);
+  const n2=noiseSrc(),nf=c.createBiquadFilter(),ng=c.createGain();nf.type='lowpass';nf.frequency.value=500;n2.connect(nf);nf.connect(ng);ng.connect(A.master);env(ng,tb,.005,.7,.05,.9);n2.start(tb);n2.stop(tb+1.2);
+  for(let i=0;i<14;i++){const tt=tb+.15+i*.11+Math.random()*.05;voice('oort',24+PENT[i%5]+(i>6?12:0),tt,.05,.05)}}
+function pebble(t){const c=A.ctx,s=noiseSrc(),f=c.createBiquadFilter(),g=c.createGain();f.type='bandpass';f.frequency.value=2400;f.Q.value=6;s.connect(f);f.connect(g);g.connect(A.master);env(g,t,.001,.6,.005,.08);s.start(t);s.stop(t+.15)}
+const CH=[[0,4],[9,3],[5,4],[7,4],[0,4],[9,3],[5,4],[7,4]],MEL=[[16,19],[21,16],[17,21],[19,14],[19,16],[24,21],[21,17],[23,19]];
+function anthemStart(mix){anthemStop();const c=A.ctx;if(!c||!mix)return;
+  const bus=c.createGain();bus.gain.setValueAtTime(0,c.currentTime);bus.gain.linearRampToValueAtTime(.9,c.currentTime+2.5);bus.connect(A.master);
+  const stems={};TYPES.forEach(k=>{const g=c.createGain();g.gain.value=mix.vol[k]||0;if(mix.muffle===k){const f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=480;g.connect(f);f.connect(bus)}else g.connect(bus);stems[k]=g});
+  const st={bus,stems,next:c.currentTime+.15,bar:0};
+  const sched=()=>{while(st.next<c.currentTime+.3){const T=st.next,b=st.bar,[root,third]=CH[b],B=2.5;
+      if(mix.vol.oort){voice('oort',MEL[b][0],T,1.05,.13,stems.oort);voice('oort',MEL[b][1],T+1.25,1.05,.13,stems.oort)}
+      if(mix.vol.mich){const tones=[root,root+third,root+7,root+12];[0,1,2,3,2,1,2,1].forEach((x,i)=>voice('mich',tones[x],T+i*B/8,.12,.07,stems.mich))}
+      if(mix.vol.mommy)[root-12,root-12+third,root-5].forEach(n=>voice('mommy',n,T,2.1,.07,stems.mommy));
+      if(mix.vol.dawk){voice('dawk',root-12,T,.35,.32,stems.dawk);voice('dawk',root-12,T+1.25,.35,.26,stems.dawk);if(b%2===0)voice('coin',0,T+.62,.1,.35,stems.dawk)}
+      st.next+=B;st.bar=(b+1)%8}};
+  sched();st.timer=setInterval(sched,60);A.anthem=st}
+function anthemStop(){const st=A.anthem;if(!st)return;A.anthem=null;clearInterval(st.timer);const t=A.ctx.currentTime;st.bus.gain.cancelScheduledValues(t);st.bus.gain.setValueAtTime(st.bus.gain.value,t);st.bus.gain.linearRampToValueAtTime(0,t+.5);setTimeout(()=>{try{st.bus.disconnect()}catch(e){}},900)}
+function mixFor(id,counts){const v={},tot=TYPES.reduce((s,k)=>s+counts[k],0)||1;
+  if(id==='rock')return null;
+  if(id==='humans'){TYPES.forEach(k=>v[k]=.7);return {vol:v}}
+  if(id.startsWith('pure_')){v[id.slice(5)]=1;return {vol:v}}
+  if(id.startsWith('takeover_')){const k=id.slice(9);v.dawk=1;v[k]=.75;return {vol:v,muffle:k}}
+  const [,a,b]=id.split('_');const m=Math.max(counts[a],counts[b])||1;v[a]=.35+.65*counts[a]/m;v[b]=.35+.65*counts[b]/m;return {vol:v}}
+const MUTE_ON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg>';
+const MUTE_OFF='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M17 9l5 6M22 9l-5 6"/></svg>';
+function paintMute(){const b=$('#mute');b.innerHTML=store.muted?MUTE_OFF:MUTE_ON;b.setAttribute('aria-pressed',String(store.muted));b.setAttribute('aria-label',store.muted?'Sound off':'Sound on')}
+$('#mute').onclick=()=>{store.muted=!store.muted;save();paintMute();audioInit();if(A.master)A.master.gain.setTargetAtTime(store.muted?0:.75,A.ctx.currentTime,.05)};
+paintMute();
+
+/* ---------- canvas & layout ---------- */
+const cv=$('#cv'),ctx=cv.getContext('2d'),stage=$('#stage');
+let W=0,H=0,DPR=1,DESK=false,bgLayer=null;const D={cx:0,cy:0,R:100,P:88,r:12};
+function layout(){
+  W=stage.clientWidth;H=stage.clientHeight;DESK=W>=900&&W/H>=1.1;
+  DPR=Math.min(W*H>1.3e6?1.5:2,window.devicePixelRatio||1);
+  cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);
+  if(DESK){const side=clamp(W*.22,292,340);stage.style.setProperty('--side',side+'px');const availW=W-2*side-2*clamp(W*.026,20,48)-60;
+    D.R=Math.max(160,Math.min(availW/2,H*.44));D.cx=W/2;D.cy=H/2}
+  else{const top=64,bot=104,avail=H-top-bot;D.R=Math.max(80,Math.min(W*.47,avail*.5));D.cx=W/2;D.cy=top+avail/2}
+  D.P=D.R*.86;D.r=D.R*(DESK?.074:.088);ringCache.clear();buildBg();
+}
+function buildBg(){
+  const bg=IMG.bg,sp=IMG.space;if(!bg||!bg.width||!cv.width)return;
+  const c=document.createElement('canvas');c.width=cv.width;c.height=cv.height;const g=c.getContext('2d');g.scale(DPR,DPR);g.fillStyle='#000';g.fillRect(0,0,W,H);
+  if(sp&&sp.width){const k=Math.max(W/sp.width,H/sp.height);g.drawImage(sp,(W-sp.width*k)/2,(H-sp.height*k)/2,sp.width*k,sp.height*k)}
+  const d=document.createElement('canvas');d.width=cv.width;d.height=cv.height;const dg=d.getContext('2d');dg.scale(DPR,DPR);const s=D.R/355;
+  dg.drawImage(bg,D.cx-358*s,D.cy-588*s,720*s,1280*s);dg.globalCompositeOperation='destination-in';
+  const rg=dg.createRadialGradient(D.cx,D.cy,D.R*.995,D.cx,D.cy,D.R*1.012);rg.addColorStop(0,'#000');rg.addColorStop(1,'rgba(0,0,0,0)');dg.fillStyle=rg;dg.fillRect(0,0,W,H);
+    g.setTransform(1,0,0,1,0,0);g.drawImage(d,0,0);g.scale(DPR,DPR);g.globalCompositeOperation='lighter';
+  const hg=g.createRadialGradient(D.cx,D.cy,D.R*.99,D.cx,D.cy,D.R*1.2);hg.addColorStop(0,'rgba(120,150,255,.16)');hg.addColorStop(.25,'rgba(150,90,255,.07)');hg.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=hg;g.beginPath();g.arc(D.cx,D.cy,D.R*1.2,0,Math.PI*2);g.moveTo(D.cx+D.R*.99,D.cy);g.arc(D.cx,D.cy,D.R*.99,0,Math.PI*2,true);g.fill();bgLayer=c}
+const ringCache=new Map();
+function ringSprite(type,r){
+  const key=type+'|'+Math.round(r*10)+'|'+DPR;if(ringCache.has(key))return ringCache.get(key);
+  const pad=16,S=Math.ceil((r*1.1+pad)*2*DPR),c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d'),m=S/2,col=INFO[type].col;
+  g.scale(DPR,DPR);const mm=m/DPR;
+  g.shadowColor=col;g.shadowBlur=10;g.strokeStyle=hexA(col,.9);g.lineWidth=2.4;g.beginPath();g.arc(mm,mm,r*1.08,0,Math.PI*2);g.stroke();g.shadowBlur=0;
+  const bx=mm+r*.8,by=mm+r*.8,br=Math.max(8,r*.36);g.fillStyle='rgba(8,6,14,.92)';g.beginPath();g.arc(bx,by,br,0,7);g.fill();g.strokeStyle=col;g.lineWidth=1.4;g.stroke();
+  drawIcon(g,INFO[type].icon,bx,by,br*1.25,col);
+  const out={c,S:S/DPR};ringCache.set(key,out);return out}
+new ResizeObserver(()=>layout()).observe(stage);layout();
+
+/* ---------- game state ---------- */
+let state='title',cells=[],strands=[],cur=null,counts={},first={},tPlay=0,tState=0,now=0,ptr={on:false,x:0,y:0,lx:0,ly:0,hover:null,type:''};
+let spawnQ=[],target=20,labels=[],particles=[],bang=null,result=null,voids=[],demo=[];
+const slots=[];for(let i=-3;i<=3;i++)for(let j=-3;j<=3;j++){const x=i*.31+(j%2?.155:0),y=j*.27;if(Math.hypot(x,y)<.78)slots.push([x,y])}
+/* no background cells: the sky stays empty */
+function sizeOf(t){return t==='mommy'?1.3:t==='dawk'?1.08:1}
+function newCell(type,x,y){return {type,x,y,vx:rnd(-.04,.04),vy:rnd(-.04,.04),st:'free',born:now,hop:now+rnd(.5,2.5),hd:rnd(0,6.28),ph:rnd(0,6.28)}}
+function freeSpot(type){
+  const busy=(x,y,d)=>cells.some(c=>c.st!=='sealed'&&Math.hypot(c.x-x,c.y-y)<d);
+  if(type==='mich'){const open=slots.filter(([x,y])=>!busy(x,y,.24));if(open.length){const s=open[Math.floor(Math.random()*open.length)];return [s[0],s[1]]}}
+  for(let i=0;i<30;i++){const a=rnd(0,6.28),r=Math.sqrt(rnd(.05,.75));const x=Math.cos(a)*r,y=Math.sin(a)*r;if(!busy(x,y,.26))return [x,y]}
+  const a=rnd(0,6.28);return [Math.cos(a)*.8,Math.sin(a)*.8]}
+function spawn(type){const [x,y]=freeSpot(type);cells.push(newCell(type,x,y))}
+function resetRound(){
+  cells=[];strands=[];cur=null;spawnQ=[];particles=[];bang=null;result=null;labels=[];
+  TYPES.forEach(k=>{counts[k]=0;first[k]=Infinity});
+  target=clamp(Math.round(Math.PI*D.P*D.P/5000),12,DESK?22:20);
+  const per=Math.floor(target/4),list=[];TYPES.forEach(k=>{for(let i=0;i<per;i++)list.push(k)});while(list.length<target)list.push(TYPES[list.length%4]);
+  list.sort(()=>Math.random()-.5).forEach(spawn);
+  const seen=new Set();cells.forEach(c=>{if(!seen.has(c.type)){seen.add(c.type);labels.push({c,until:4.6})}});
+  renderChips();
+}
+
+/* ---------- HUD ---------- */
+function renderChips(){
+  $('#chips').innerHTML=TYPES.map(k=>`<div class="chip" id="chip-${k}" style="--c:${INFO[k].col}" aria-label="${INFO[k].name}"><img class="cimg" src="${SPR[k]}" alt=""><span class="cname"><b>${INFO[k].name}</b><small>${INFO[k].gene}</small></span>${svgIcon(INFO[k].icon)}<span class="n">0</span>${k==='dawk'?'<div class="meter"><i></i><u></u></div>':''}</div>`).join('')}
+function liveCounts(){const c={};TYPES.forEach(k=>c[k]=counts[k]);if(cur)cur.forEach(x=>c[x.type]++);return c}
+let lastWarn=false;
+function updateHud(){
+  const lc=liveCounts(),tot=TYPES.reduce((s,k)=>s+lc[k],0);
+  TYPES.forEach(k=>{const el=$('#chip-'+k+' .n');if(el&&el.textContent!==String(lc[k]))el.textContent=lc[k]});
+  const share=tot?lc.dawk/tot:0,m=$('#chip-dawk .meter i');if(m)m.style.width=Math.min(100,share*100)+'%';
+  const warn=tot>=3&&share>1/3;if(warn!==lastWarn){lastWarn=warn;$('#chip-dawk').classList.toggle('warn',warn&&!reduced);$('#chip-dawk').style.color=warn?'var(--warn)':'';$('#warnTxt').hidden=!warn;rumble(warn)}
+}
+function pulseChip(k){const el=$('#chip-'+k);if(!el)return;el.classList.add('pulse');setTimeout(()=>el.classList.remove('pulse'),150)}
+
+/* ---------- input ---------- */
+function pt(e){const r=cv.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]}
+const toPx=c=>[D.cx+c.x*D.P,D.cy+c.y*D.P];
+function hitAlong(x0,y0,x1,y1){
+  const hits=[];const dx=x1-x0,dy=y1-y0,L2=dx*dx+dy*dy||1;
+  for(const c of cells){if(c.st!=='free'||now-c.born<.25)continue;const [cx,cy]=toPx(c);
+    const t=clamp(((cx-x0)*dx+(cy-y0)*dy)/L2,0,1),px=x0+dx*t,py=y0+dy*t;
+    const hr=Math.max(22,D.r*sizeOf(c.type)*1.2);if(Math.hypot(cx-px,cy-py)<hr)hits.push([t,c])}
+  hits.sort((a,b)=>a[0]-b[0]).forEach(([,c])=>join(c))}
+function join(c){c.st='strand';c.vx=c.vy=0;cur.push(c);linkSound(c.type,cur.length-1);pulseChip(c.type);updateHud()}
+function seal(){
+  if(!cur)return;
+  if(cur.length>=2){cur.forEach(c=>{c.st='sealed';c.sealT=now;counts[c.type]++;if(first[c.type]===Infinity)first[c.type]=now+Math.random()*1e-3});strands.push(cur)}
+  else cur.forEach(c=>{c.st='free';c.born=now-1;c.pop=now});
+  cur=null;updateHud()}
+cv.addEventListener('pointerdown',e=>{
+  if(state!=='play'||!e.isPrimary)return;e.preventDefault();audioInit();
+  try{cv.setPointerCapture(e.pointerId)}catch(_){}
+  const [x,y]=pt(e);ptr.on=true;ptr.x=ptr.lx=x;ptr.y=ptr.ly=y;cur=[];hitAlong(x,y,x,y);$('#hint').style.opacity=0});
+cv.addEventListener('pointermove',e=>{
+  const [x,y]=pt(e);ptr.type=e.pointerType;
+  if(state==='play'&&ptr.on&&e.isPrimary){const ev=e.getCoalescedEvents?e.getCoalescedEvents():[e];for(const q of (ev.length?ev:[e])){const [qx,qy]=pt(q);hitAlong(ptr.lx,ptr.ly,qx,qy);ptr.lx=qx;ptr.ly=qy}ptr.x=x;ptr.y=y}
+  else{ptr.x=x;ptr.y=y}});
+const up=e=>{if(!ptr.on)return;ptr.on=false;seal()};
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);cv.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')ptr.hover=null});
+
+/* ---------- update ---------- */
+function updateCells(dt){
+  for(const c of cells){
+    if(c.st!=='free')continue;const rn=D.r*sizeOf(c.type)/D.P;
+    if(c.type==='oort'){c.vx+=rnd(-1,1)*1.3*dt;c.vy+=rnd(-1,1)*1.3*dt;if(now>c.hop){const a=rnd(0,6.28);c.vx+=Math.cos(a)*.45;c.vy+=Math.sin(a)*.45;c.hop=now+rnd(1,3)}
+      const sp=Math.hypot(c.vx,c.vy);if(sp>.16){const k=Math.max(.16/sp,1-2.2*dt);c.vx*=k;c.vy*=k}}
+    else if(c.type==='mich'){c.vx=c.vy=0}
+    else if(c.type==='mommy'){c.hd+=rnd(-1,1)*.8*dt;c.vx+=(Math.cos(c.hd)*.045-c.vx)*dt;c.vy+=(Math.sin(c.hd)*.045-c.vy)*dt}
+    else{ if(ptr.on&&state==='play'){const tx=(ptr.x-D.cx)/D.P,ty=(ptr.y-D.cy)/D.P,d=Math.hypot(tx-c.x,ty-c.y)||1;c.vx+=(tx-c.x)/d*.16*dt;c.vy+=(ty-c.y)/d*.16*dt}
+      else{c.hd+=rnd(-1,1)*.7*dt;c.vx+=(Math.cos(c.hd)*.05-c.vx)*dt;c.vy+=(Math.sin(c.hd)*.05-c.vy)*dt}
+      const sp=Math.hypot(c.vx,c.vy);if(sp>.1){c.vx*=.1/sp;c.vy*=.1/sp}}
+    c.x+=c.vx*dt;c.y+=c.vy*dt;
+    const d=Math.hypot(c.x,c.y),lim=1-rn*.8;if(d>lim){const nx=c.x/d,ny=c.y/d;c.x=nx*lim;c.y=ny*lim;const vn=c.vx*nx+c.vy*ny;if(vn>0){c.vx-=2*vn*nx;c.vy-=2*vn*ny}c.hd+=Math.PI}
+  }
+  for(let i=0;i<cells.length;i++){const a=cells[i];if(a.st!=='free')continue;
+    for(let j=i+1;j<cells.length;j++){const b=cells[j];if(b.st!=='free')continue;
+      const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||1e-3,min=(sizeOf(a.type)+sizeOf(b.type))*D.r/D.P*1.15;
+      if(d<min){const p=(min-d)/2,nx=dx/d,ny=dy/d;const am=a.type==='mich'?0:1,bm=b.type==='mich'?0:1,tot=am+bm||1;
+        a.x-=nx*p*2*am/tot;a.y-=ny*p*2*am/tot;b.x+=nx*p*2*bm/tot;b.y+=ny*p*2*bm/tot}}}
+}
+function updateSpawns(){
+  const free=cells.filter(c=>c.st==='free').length;
+  if(free+spawnQ.length<target)spawnQ.push(now+.6);
+  spawnQ=spawnQ.filter(t=>{if(now>=t){spawn(TYPES[Math.floor(Math.random()*4)]);return false}return true})}
+
+/* ---------- draw ---------- */
+function drawBg(dark){
+  if(bgLayer)ctx.drawImage(bgLayer,0,0,W,H);else{ctx.fillStyle='#000';ctx.fillRect(0,0,W,H)}
+  for(const v of voids){const im=IMG[v.k];if(!im||!im.width)continue;const w=Math.min(W,H*.62)*v.s,h=w*im.height/im.width;
+    ctx.save();ctx.globalAlpha=v.o*(1-dark);ctx.translate(v.x*W,v.y*H);ctx.rotate(v.a);ctx.drawImage(im,-w/2,-h/2,w,h);ctx.restore()}
+  if(dark>0){ctx.fillStyle=`rgba(0,0,0,${dark})`;ctx.fillRect(0,0,W,H)}}
+function updateVoids(dt,boost){for(const v of voids){
+  if(boost){const dx=v.x-.5,dy=v.y-.5,d=Math.hypot(dx,dy)||1;v.vx+=dx/d*boost*dt;v.vy+=dy/d*boost*dt}
+  v.x+=v.vx*dt;v.y+=v.vy*dt;v.a+=v.va*dt;
+  if(!boost){if(v.x<-.2)v.x=1.2;if(v.x>1.2)v.x=-.2;if(v.y<-.2)v.y=1.2;if(v.y>1.2)v.y=-.2}}}
+function drawSprite(type,x,y,r,alpha,rot){const im=IMG[type];if(!im||!im.width)return;const k=r*3/Math.max(im.width,im.height);
+  ctx.save();ctx.globalAlpha=alpha;ctx.translate(x,y);if(rot)ctx.rotate(rot);ctx.drawImage(im,-im.width*k/2,-im.height*k/2,im.width*k,im.height*k);ctx.restore()}
+function drawCell(c,x,y,sc,alpha){
+  const col=INFO[c.type].col,r=D.r*sizeOf(c.type)*sc;
+  const pulse=c.type==='dawk'?.75+.25*Math.sin(now*9.4+c.ph):1;
+  const g=ctx.createRadialGradient(x,y,0,x,y,r*1.7);g.addColorStop(0,hexA(col,.32*alpha*(c.type==='dawk'?1.4*pulse:1)));g.addColorStop(1,hexA(col,0));ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r*1.7,0,7);ctx.fill();
+  const breathe=c.type==='mich'?1+.04*Math.sin(now*2+c.ph):1;
+  drawSprite(c.type,x,y,r*breathe,alpha,c.type==='oort'?Math.sin(now*3+c.ph)*.12:0);
+  const rs=ringSprite(c.type,D.r*sizeOf(c.type));ctx.save();ctx.globalAlpha=alpha*(c.type==='dawk'?pulse:.9);const s=rs.S*sc;ctx.drawImage(rs.c,x-s/2,y-s/2,s,s);ctx.restore()}
+function drawLabel(text,col,x,y){ctx.save();ctx.font=(DESK?'700 15px':'700 13px')+' Manrope, sans-serif';const w=ctx.measureText(text).width+16;
+  ctx.fillStyle='rgba(8,6,14,.85)';ctx.strokeStyle=col;ctx.lineWidth=1;ctx.beginPath();ctx.roundRect?ctx.roundRect(x-w/2,y-12,w,24,12):ctx.rect(x-w/2,y-12,w,24);ctx.fill();ctx.stroke();
+  ctx.fillStyle=col;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text,x,y+1);ctx.restore()}
+function strandPath(list,tail,alpha){
+  if(!list.length)return;const pts=list.map(toPx);if(tail)pts.push(tail);
+  ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
+  for(let i=1;i<pts.length;i++){const a=list[i-1],b=list[i]||a;const g=ctx.createLinearGradient(pts[i-1][0],pts[i-1][1],pts[i][0],pts[i][1]);g.addColorStop(0,INFO[a.type].col);g.addColorStop(1,INFO[b.type].col);
+    ctx.strokeStyle=g;ctx.globalAlpha=alpha*.28;ctx.lineWidth=12;ctx.beginPath();ctx.moveTo(...pts[i-1]);ctx.lineTo(...pts[i]);ctx.stroke();
+    ctx.globalAlpha=alpha;ctx.lineWidth=3.5;ctx.stroke();ctx.globalAlpha=alpha*.9;ctx.strokeStyle='#fff';ctx.lineWidth=1.2;ctx.stroke()}
+  ctx.restore()}
+function drawTimerRing(rem){const f=clamp(rem/30,0,1),col=rem<=5?'#ff5a6a':'rgba(255,255,255,.75)';
+  ctx.save();ctx.lineCap='round';ctx.strokeStyle='rgba(255,255,255,.08)';ctx.lineWidth=4;ctx.beginPath();ctx.arc(D.cx,D.cy,D.R+9,0,Math.PI*2);ctx.stroke();
+  ctx.strokeStyle=col;ctx.shadowColor=col;ctx.shadowBlur=10;ctx.beginPath();ctx.arc(D.cx,D.cy,D.R+9,-Math.PI/2,-Math.PI/2+f*Math.PI*2);ctx.stroke();ctx.restore()}
+function drawPlanet(c,x,y,r,cnt,t){
+  const tot=TYPES.reduce((s,k)=>s+cnt[k],0);let dom='#9a96a8',best=0;TYPES.forEach(k=>{if(cnt[k]>best){best=cnt[k];dom=INFO[k].col}});
+  c.save();let g=c.createRadialGradient(x,y,r*.85,x,y,r*1.6);g.addColorStop(0,hexA(dom,.5));g.addColorStop(1,hexA(dom,0));c.fillStyle=g;c.beginPath();c.arc(x,y,r*1.6,0,7);c.fill();
+  c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.clip();c.fillStyle='#14111f';c.fillRect(x-r,y-r,2*r,2*r);
+  const bands=[];TYPES.forEach(k=>{if(cnt[k])bands.push([INFO[k].col,cnt[k]/tot])});if(!bands.length)bands.push(['#8f8b9c',1]);
+  c.translate(x,y);c.rotate(-.35);if('filter' in c)c.filter='blur('+Math.max(.6,r/90)+'px)';const span=2*r/3.2,off=(t*r*.1)%span;let yy=-r*1.6-off;
+  while(yy<r*1.6){for(const [col,f] of bands){const h=f*span;c.fillStyle=col;c.globalAlpha=.8;c.beginPath();c.moveTo(-r*1.6,yy);
+    for(let xx=-r*1.6;xx<=r*1.6;xx+=r/6)c.lineTo(xx,yy+Math.sin(xx/r*2.6+t*.7+yy)*r*.05);c.lineTo(r*1.6,yy+h+1);c.lineTo(-r*1.6,yy+h+1);c.fill();yy+=h}}
+  if('filter' in c)c.filter='none';c.restore();c.save();c.beginPath();c.arc(x,y,r,0,7);c.clip();
+  g=c.createRadialGradient(x-r*.38,y-r*.42,r*.05,x,y,r*1.05);g.addColorStop(0,'rgba(255,255,255,.42)');g.addColorStop(.45,'rgba(255,255,255,0)');g.addColorStop(1,'rgba(0,0,0,.7)');c.fillStyle=g;c.fillRect(x-r,y-r,2*r,2*r);c.restore();
+  c.save();c.strokeStyle=hexA(dom,.7);c.lineWidth=1.5;c.beginPath();c.arc(x,y,r,0,7);c.stroke();c.restore()}
+
+/* ---------- Big Bang ---------- */
+function startBang(){
+  if(ptr.on){ptr.on=false;seal()}if(cur)seal();
+  state='bang';tState=now;pad(false);bangSounds();$('#hud').hidden=true;
+  const id=pickResult(counts,first);result={id,counts:{...counts},pop:TYPES.reduce((s,k)=>s+counts[k],0)+counts.dawk};
+  bang={pts:cells.filter(c=>c.st==='sealed').map(c=>({c,x:toPx(c)[0],y:toPx(c)[1]})),loose:cells.filter(c=>c.st!=='sealed'),flashed:false};
+}
+function burst(){
+  const tot=TYPES.reduce((s,k)=>s+result.counts[k],0),n=tot?Math.min(320,120+tot*5):50;particles=[];
+  for(let i=0;i<n;i++){let col='#a9a5b6';if(tot){let r=Math.random()*tot;for(const k of TYPES){r-=result.counts[k];if(r<0){col=INFO[k].col;break}}}
+    const a=rnd(0,6.28),sp=rnd(.4,1.7)*D.R;particles.push({x:D.cx,y:D.cy,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,col,s:rnd(1,3.2),orb:rnd(1.2,1.9),ang:a,w:rnd(.3,.9)*(Math.random()<.5?-1:1)})}}
+function planetR(){return Math.min(96,D.R*.52)}
+function drawBang(dt){
+  const t=now-tState,pr=planetR();
+  updateVoids(dt,t<1.5?.5:0);
+  const dark=clamp((t-.3)/.7,0,1)*.92;drawBg(t<1.3?dark:.92);
+  if(t<1.05){const e=easeIn(t/1);
+    for(const s of strands){const pts=s.map(c=>{const b=bang.pts.find(p=>p.c===c);return b?[b.x+(D.cx-b.x)*e,b.y+(D.cy-b.y)*e]:[D.cx,D.cy]});
+      ctx.save();ctx.globalAlpha=.5*(1-e);ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(...p):ctx.moveTo(...p));ctx.stroke();ctx.restore()}
+    for(const b of bang.pts){const x=b.x+(D.cx-b.x)*e,y=b.y+(D.cy-b.y)*e;drawCell(b.c,x,y,.6*(1-e*.8),1)}
+    for(const c of bang.loose){const [x,y]=toPx(c);drawCell(c,x,y,1,clamp(.6-t,0,.6))}}
+  if(t>=.85&&t<1.45){const k=1+Math.sin(t*60)*.25,g=ctx.createRadialGradient(D.cx,D.cy,0,D.cx,D.cy,18*k);g.addColorStop(0,'#fff');g.addColorStop(.3,'rgba(255,255,255,.8)');g.addColorStop(1,'rgba(255,255,255,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(D.cx,D.cy,18*k,0,7);ctx.fill()}
+  if(t>=1.3&&!bang.flashed){bang.flashed=true;burst()}
+  if(t>=1.3){
+    for(const p of particles){
+      if(t<3.5){p.vx*=Math.pow(.25,dt);p.vy*=Math.pow(.25,dt);p.x+=p.vx*dt;p.y+=p.vy*dt}
+      else{const k=clamp((t-3.5)/1,0,1);p.ang+=p.w*dt;const tx=D.cx+Math.cos(p.ang)*pr*p.orb,ty=D.cy+Math.sin(p.ang)*pr*p.orb*.42;p.x+=(tx-p.x)*Math.min(1,dt*(1+k*5));p.y+=(ty-p.y)*Math.min(1,dt*(1+k*5))}
+      ctx.fillStyle=p.col;ctx.globalAlpha=.9;ctx.beginPath();ctx.arc(p.x,p.y,p.s,0,7);ctx.fill()}
+    ctx.globalAlpha=1;
+    if(t<2.6&&!reduced){const rr=(t-1.3)*D.R*1.4;ctx.strokeStyle=`rgba(255,255,255,${.6*(1-(t-1.3)/1.3)})`;ctx.lineWidth=3;ctx.beginPath();ctx.arc(D.cx,D.cy,rr,0,7);ctx.stroke()}
+    if(t>=3.2){const k=ease((t-3.2)/1.1);
+      if(result.id==='rock')drawSprite('rock',D.cx,D.cy,pr*.62*k,k,now*.05);else drawPlanet(ctx,D.cx,D.cy,pr*k,result.counts,now)}}
+  if(t>=1.3&&t<1.5){const a=reduced?.35*(1-(t-1.3)/.2):1-(t-1.3)/.2;ctx.fillStyle=`rgba(255,255,255,${clamp(a,0,1)})`;ctx.fillRect(0,0,W,H)}
+  if(t>=4.5&&state==='bang'){state='tally';tState=now;showTally()}
+}
+function drawAfter(dt){
+  updateVoids(dt,0);drawBg(.9);const pr=planetR();
+  for(const p of particles){p.ang+=p.w*dt;p.x=D.cx+Math.cos(p.ang)*pr*p.orb;p.y=D.cy+Math.sin(p.ang)*pr*p.orb*.42;ctx.fillStyle=p.col;ctx.globalAlpha=.85;ctx.beginPath();ctx.arc(p.x,p.y,p.s,0,7);ctx.fill()}
+  ctx.globalAlpha=1;if(result.id==='rock')drawSprite('rock',D.cx,D.cy,pr*.62,1,now*.05);else drawPlanet(ctx,D.cx,D.cy,pr,result.counts,now)}
+
+/* ---------- tally & result ---------- */
+function showTally(){
+  const mix=mixFor(result.id,result.counts);if(mix)anthemStart(mix);else if(A.ctx)pebble(A.ctx.currentTime+.9);
+  $('#tgrid').innerHTML=TYPES.map(k=>`<div class="tcell" style="--c:${INFO[k].col}"><img src="${SPR[k]}" alt=""><b id="tc-${k}">0</b><span>${INFO[k].name}</span></div>`).join('');
+  $('#tpop').textContent=sizeLine(result.id,result.pop).split('. ')[0]+'.';$('#tpop').classList.remove('on');$('#tally').hidden=false;
+  TYPES.forEach((k,i)=>{const n=result.counts[k],t0=performance.now()+i*600;
+    const step=()=>{const f=clamp((performance.now()-t0)/550,0,1);const el=$('#tc-'+k);if(!el)return;const v=Math.round(n*f);if(el.textContent!==String(v)){el.textContent=v;if(v>0&&A.ctx&&f<1)tick()}if(f<1)requestAnimationFrame(step)};
+    setTimeout(()=>requestAnimationFrame(step),i*600)});
+  setTimeout(()=>$('#tpop').classList.add('on'),2450);
+  setTimeout(()=>{if(state==='tally')showResult()},3200);
+}
+let planetT=null;
+function showResult(){
+  state='result';const r=RBY[result.id];$('#tally').hidden=true;
+  if(!store.found.includes(r.id)){store.found.push(r.id);save()}
+  $('#rName').textContent=r.name;$('#rTag').textContent=r.tag;
+  $('#rStats').innerHTML=TYPES.map(k=>`<span style="--c:${INFO[k].col}" title="${INFO[k].name}">${svgIcon(INFO[k].icon)} ${result.counts[k]} ${INFO[k].name}</span>`).join('');
+  $('#rSize').textContent=sizeLine(r.id,result.pop);
+  $('#rCulture').textContent=r.culture;$('#rLooks').textContent=r.looks;$('#rSounds').textContent=r.sounds;
+  $('#rFound').textContent=foundText();$('#foundTitle').textContent=foundText();
+  const res=$('#result');res.hidden=false;res.scrollTop=0;
+  const line="Congratulations, you just created life! Here's what you created:",el=$('#congrats');el.textContent='';
+  if(reduced)el.textContent=line;else{let i=0;const ty=setInterval(()=>{i+=2;el.textContent=line.slice(0,i);if(i>=line.length)clearInterval(ty)},1200/(line.length/2))}
+  buildMemes(r);
+  const pc=$('#planetCv'),pctx=pc.getContext('2d');cancelAnimationFrame(planetT);
+  const loop=()=>{pctx.clearRect(0,0,400,400);if(r.id==='rock'){const im=IMG.rock,k=260/Math.max(im.width,im.height);pctx.drawImage(im,200-im.width*k/2,200-im.height*k/2,im.width*k,im.height*k)}else drawPlanet(pctx,200,200,120,result.counts,performance.now()/1000);if(state==='result')planetT=requestAnimationFrame(loop)};loop();
+}
+
+/* ---------- memes ---------- */
+function wrap(c,text,maxW){const words=String(text).split(/\s+/).filter(Boolean),L=[];let cur='';for(const w of words){const t=cur?cur+' '+w:w;if(c.measureText(t).width<=maxW||!cur)cur=t;else{L.push(cur);cur=w}}if(cur)L.push(cur);return L}
+function fitImg(c,im,x,y,w,h,rot){if(!im||!im.width)return;const k=Math.min(w/im.width,h/im.height),iw=im.width*k,ih=im.height*k;c.save();c.translate(x+w/2,y+h/2);if(rot)c.rotate(rot*Math.PI/180);c.drawImage(im,-iw/2,-ih/2,iw,ih);c.restore()}
+const specCol=sp=>sp.s==='rock'?'#9b97a6':sp.s==='all'?'#FF3EB5':INFO[sp.s].col;
+function drawSpec(c,sp,x,y,w,h){
+  if(sp.s==='all'){const cw=w/4;TYPES.forEach((k,i)=>fitImg(c,IMG[k],x+i*cw+4,y+h*.12,cw-8,h*.76,0));return}
+  const im=IMG[sp.s],n=sp.n||1;
+  if(n>1){const cw=w/n;for(let i=0;i<n;i++)fitImg(c,im,x+i*cw,y+h*(i%2?.2:.06),cw,h*.74,(i-1)*10);return}
+  const s=sp.scale||1,sw=w*s,sh=h*s;fitImg(c,im,x+(w-sw)/2,y+(h-sh)/2,sw,sh,sp.rot||0)}
+function glow(c,x,y,r,col,a){const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,hexA(col,a));g.addColorStop(1,hexA(col,0));c.fillStyle=g;c.fillRect(x-r,y-r,2*r,2*r)}
+function capText(c,text,y,fromBottom){
+  text=text.toUpperCase();let s=96,L;for(;s>=50;s-=4){c.font=`${s}px Anton, Impact, "Arial Narrow", sans-serif`;L=wrap(c,text,980);if(L.length<=2)break}
+  c.textAlign='center';c.lineJoin='round';c.lineWidth=Math.max(8,s*.11);c.strokeStyle='#000';c.fillStyle='#fff';const lh=s*1.08;
+  L.forEach((ln,i)=>{const yy=fromBottom?y-(L.length-1-i)*lh:y+i*lh;c.textBaseline=fromBottom?'alphabetic':'top';c.strokeText(ln,540,yy);c.fillText(ln,540,yy)})}
+function drawMeme(c,m){
+  c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,1080,1080);c.fillStyle='#07060c';c.fillRect(0,0,1080,1080);
+  if(m.t==='cap'){const col=specCol(m.sp);glow(c,540,560,560,col,.38);drawSpec(c,m.sp,140,210,800,660);capText(c,m.top,36,false);capText(c,m.bot,1046,true)}
+  else if(m.t==='two'){m.p.forEach((p,i)=>{const y0=i*540;c.fillStyle=i?'#0d0b15':'#09080f';c.fillRect(0,y0,1080,540);glow(c,230,y0+270,300,specCol(p.sp),.3);drawSpec(c,p.sp,30,y0+40,400,460);
+      let y=y0+270;const words=[];c.font='700 54px Manrope, sans-serif';const body=wrap(c,p.text,560);const hh=(p.who?62:0)+body.length*64;y=y0+270-hh/2;
+      c.textAlign='left';c.textBaseline='top';if(p.who){c.font='800 44px Manrope, sans-serif';c.fillStyle=specCol(p.sp);c.fillText(p.who+(p.text?':':''),470,y);y+=62}
+      c.font='700 54px Manrope, sans-serif';c.fillStyle='#fff';body.forEach(l=>{c.fillText(l,470,y);y+=64})});
+    c.fillStyle='rgba(255,255,255,.18)';c.fillRect(0,538,1080,4)}
+  else{const col=specCol({s:m.sp});glow(c,540,300,700,col,.16);c.fillStyle='#14111d';c.strokeStyle='rgba(255,255,255,.12)';c.lineWidth=2;c.beginPath();c.roundRect?c.roundRect(60,150,960,820,40):c.rect(60,150,960,820);c.fill();c.stroke();
+    c.font='800 30px Syne, Manrope, sans-serif';c.fillStyle='#a7a1ba';c.textAlign='left';c.textBaseline='alphabetic';c.fillText('Petri',100,120);
+    c.save();c.beginPath();c.arc(170,280,64,0,7);c.fillStyle='#07060c';c.fill();c.clip();glow(c,170,280,70,col,.5);fitImg(c,m.sp==='rock'?IMG.rock:IMG[m.sp],106,216,128,128,0);c.restore();
+    c.strokeStyle=col;c.lineWidth=4;c.beginPath();c.arc(170,280,64,0,7);c.stroke();
+    c.fillStyle='#fff';c.font='800 44px Manrope, sans-serif';c.fillText(m.h,260,272);c.fillStyle='#a7a1ba';c.font='600 30px Manrope, sans-serif';c.fillText('just now · posted from the dish',260,318);
+    c.fillStyle='#f3effa';c.font='600 50px Manrope, sans-serif';let y=430;wrap(c,m.text,840).forEach(l=>{c.fillText(l,110,y);y+=66});
+    const pt=y-20,ph=850-pt;if(ph>=150){c.save();c.beginPath();c.roundRect?c.roundRect(110,pt,860,ph,26):c.rect(110,pt,860,ph);c.fillStyle='#0a0912';c.fill();c.clip();glow(c,540,pt+ph/2,ph*.9,col,.35);fitImg(c,m.sp==='rock'?IMG.rock:IMG[m.sp],130,pt+16,820,ph-32,m.sp==='rock'?0:-6);c.restore()}
+    c.save();c.translate(110,872);c.scale(2,2);c.fillStyle=col;c.fill(P2D.heart);c.restore();c.fillStyle=col;c.font='800 40px Manrope, sans-serif';c.fillText(m.likes,180,918)}
+}
+let memeCanvases=[];
+async function buildMemes(r){
+  const box=$('#memes');box.innerHTML=r.memes.map((m,i)=>`<figure class="meme"><canvas width="1080" height="1080" aria-label="Meme ${i+1} of 3"></canvas><figcaption><span>Meme ${i+1} of 3</span><button class="mini saveMeme" data-i="${i}" ${DL?'':'hidden'}>Save meme</button></figcaption></figure>`).join('');
+  $('#mDots').innerHTML='<i class="on"></i><i></i><i></i>';
+  memeCanvases=[...box.querySelectorAll('canvas')];
+  try{await Promise.race([Promise.all(['96px Anton','700 54px Manrope','800 44px Manrope','800 30px Syne'].map(f=>document.fonts.load(f))),new Promise(r=>setTimeout(r,1500))])}catch(e){}
+  memeCanvases.forEach((cv2,i)=>drawMeme(cv2.getContext('2d'),r.memes[i]));
+  box.querySelectorAll('.saveMeme').forEach(b=>b.onclick=()=>saveCanvas(memeCanvases[+b.dataset.i],`petri-dish-${r.id}-meme-${+b.dataset.i+1}.png`));
+}
+const memeBox=$('#memes');
+memeBox.addEventListener('scroll',()=>{const i=Math.round(memeBox.scrollLeft/Math.max(1,memeBox.clientWidth));[...$('#mDots').children].forEach((d,j)=>d.classList.toggle('on',i===j))},{passive:true});
+const goMeme=d=>{const i=clamp(Math.round(memeBox.scrollLeft/Math.max(1,memeBox.clientWidth))+d,0,2);memeBox.scrollTo({left:i*(memeBox.clientWidth+12),behavior:reduced?'auto':'smooth'})};
+$('#mPrev').onclick=()=>goMeme(-1);$('#mNext').onclick=()=>goMeme(1);
+memeBox.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'){e.preventDefault();goMeme(-1)}if(e.key==='ArrowRight'){e.preventDefault();goMeme(1)}});
+
+/* ---------- share card, save & copy ---------- */
+let DL=null;
+function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('on'),1800)}
+function shareCard(){
+  const c=document.createElement('canvas');c.width=1080;c.height=1350;const g=c.getContext('2d'),r=RBY[result.id];
+  g.fillStyle='#05040a';g.fillRect(0,0,1080,1350);const s=1080/720;if(IMG.bg.width){g.globalAlpha=.55;g.drawImage(IMG.bg,0,-120,1080,1920);g.globalAlpha=1}
+  g.fillStyle='rgba(5,4,10,.35)';g.fillRect(0,0,1080,1350);
+  if(r.id==='rock')fitImg(g,IMG.rock,340,170,400,400,0);else drawPlanet(g,540,380,190,result.counts,1.2);
+  g.textAlign='center';g.fillStyle='#d9d3ea';g.font='700 36px Manrope, sans-serif';g.fillText('I created life in 30 seconds',540,680);
+  g.fillStyle='#fff';g.font='800 76px Syne, Manrope, sans-serif';let y=780;wrap(g,r.name,940).forEach(l=>{g.fillText(l,540,y);y+=84});
+  g.fillStyle='#d9d3ea';g.font='italic 600 40px Manrope, sans-serif';wrap(g,r.tag,900).forEach(l=>{g.fillText(l,540,y+6);y+=52});
+  y+=50;const cw=220,x0=540-cw*2;TYPES.forEach((k,i)=>{const x=x0+i*cw+cw/2;drawIcon(g,INFO[k].icon,x-38,y-14,36,INFO[k].col);g.fillStyle=INFO[k].col;g.font='800 52px Syne, sans-serif';g.textAlign='left';g.fillText(String(result.counts[k]),x-12,y+4);g.textAlign='center'});
+  g.fillStyle='#a7a1ba';g.font='600 30px Manrope, sans-serif';g.fillText(sizeLine(r.id,result.pop).split('. ')[0],540,y+80);
+  g.fillStyle='#f3effa';g.font='800 40px Syne, sans-serif';g.fillText('Petri Dish',540,1300);return c}
+async function saveCanvas(c,name){
+  if(!DL){toast('Saving is not available here');return}
+  try{const blob=await new Promise(res=>c.toBlob(res,'image/png'));await DL.save({filename:name,data:blob});toast('Saved')}
+  catch(e){const code=e&&e.code;if(code==='declined')return;if(code==='unavailable'||code==='host_unavailable'){DL=null;document.querySelectorAll('.saveMeme,#saveCard').forEach(b=>b.hidden=true)}toast(code==='host_unavailable'?'Open this in a browser to save images':'Could not save the image')}}
+$('#saveCard').onclick=()=>saveCanvas(shareCard(),`petri-dish-${result.id}.png`);
+$('#copyText').onclick=async()=>{const r=RBY[result.id];const txt=`I created life in 30 seconds: ${r.name}. ${r.tag}\n\n${r.culture}\n\n${sizeLine(r.id,result.pop)}\nMade in Petri Dish`;
+  try{await navigator.clipboard.writeText(txt);toast('Copied')}catch(e){toast('Copy is not available here')}};
+(async()=>{try{if(window.claude&&claude.use){DL=await claude.use('downloads');if(DL){document.querySelectorAll('.saveMeme').forEach(b=>b.hidden=false);$('#saveCard').hidden=false}}}catch(e){DL=null}})();
+
+/* ---------- screens ---------- */
+const QUOTE={oort:"I have 47 genius ideas and a strong feeling someone’s listening.",mich:"Fun is scheduled for Thursday, 3:15 to 3:17.",mommy:"Love you. Proud of you. Why is your phone off?",dawk:"Sharing is caring. I don’t care."};
+$('#genes').innerHTML=TYPES.map(k=>`<article class="gene" style="--c:${INFO[k].col}"><img src="${SPR[k]}" alt="${INFO[k].name}"><div><h3>${svgIcon(INFO[k].icon)}${INFO[k].name}</h3><p class="gname">${INFO[k].gene}</p><blockquote>“${QUOTE[k]}”</blockquote></div></article>`).join('');
+$('#foundTitle').textContent=foundText();
+let introThenPlay=false;
+function showIntro(){$('#title').hidden=true;const el=$('#intro');el.hidden=false;el.scrollTop=0;$('#introGo').focus({preventScroll:true})}
+$('#startBtn').onclick=()=>{audioInit();showIntro()};
+$('#introGo').onclick=()=>{audioInit();store.seenIntro=true;save();$('#intro').hidden=true;startCountdown()};
+$('#introBack').onclick=()=>{$('#intro').hidden=true;$('#title').hidden=false;$('#startBtn').focus({preventScroll:true})};
+$('#again').onclick=()=>{audioInit();anthemStop();cancelAnimationFrame(planetT);$('#result').hidden=true;startCountdown()};
+function startCountdown(){
+  $('#title').hidden=true;$('#result').hidden=true;$('#tally').hidden=true;
+  resetRound();state='count';tState=now;$('#hud').hidden=false;$('#timer').textContent='30';$('#timer').classList.remove('low');$('#hint').style.opacity=1;$('#warnTxt').hidden=true;lastWarn=false;updateHud();
+  const el=$('#timer'),hint=$('#hint');let n=3;el.textContent=n;hint.textContent='Get ready';if(A.ctx)voice('mich',12,A.ctx.currentTime,.1,.12);
+  const iv=setInterval(()=>{n--;if(n>0){el.textContent=n;if(A.ctx)voice('mich',12,A.ctx.currentTime,.1,.12)}else{clearInterval(iv);el.textContent='30';lastSec=30;hint.textContent=DESK?'Click and drag through the glowing cells to link them':'Drag through the glowing cells to link them';state='play';tPlay=now;pad(true);if(A.ctx)voice('mich',24,A.ctx.currentTime,.2,.16)}},1000);
+}
+
+/* ---------- title attract mode ---------- */
+TYPES.forEach((k,i)=>demo.push({type:k,a:i*Math.PI/2,ph:rnd(0,6)}));
+
+/* ---------- main loop ---------- */
+let last=performance.now(),lastSec=30;
+function frame(ts){
+  const dt=Math.min(.05,(ts-last)/1000);last=ts;now+=dt;
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  if(state==='title'){updateVoids(dt,0);drawBg(0);
+    for(const d of demo){d.a+=dt*.25;const rr=D.P*(DESK?.84:.48),x=D.cx+Math.cos(d.a)*rr,y=D.cy+Math.sin(d.a)*rr*.9;drawCell({type:d.type,ph:d.ph},x,y,1.15,1)}}
+  else if(state==='count'||state==='play'){
+    updateVoids(dt,0);
+    if(state==='play'){updateCells(dt);updateSpawns();const rem=30-(now-tPlay);const sec=Math.max(0,Math.ceil(rem));
+      if(sec!==lastSec){lastSec=sec;$('#timer').textContent=sec;$('#timer').classList.toggle('low',sec<=5);if(sec<=5&&sec>0)tick()}
+      if(rem<=0)startBang()}
+    else updateCells(dt*.5);
+    if(state==='play'||state==='count'){drawBg(0);drawTimerRing(state==='play'?30-(now-tPlay):30);
+      const sealedA=c=>.6-.42*clamp((now-c.sealT)/5,0,1);
+      for(const s of strands){strandPath(s,null,sealedA(s[0])*.7)}
+      for(const c of cells){if(c.st!=='sealed')continue;const [x,y]=toPx(c);const k=clamp((now-c.sealT)/.3,0,1);
+        if(k<1)drawCell(c,x,y,1-.5*k,1-k*.5);drawSprite(c.type,x,y,D.r*sizeOf(c.type)*.5,sealedA(c)*k,0);ctx.fillStyle=INFO[c.type].col;ctx.globalAlpha=sealedA(c)*k;ctx.beginPath();ctx.arc(x,y,2.2,0,7);ctx.fill();ctx.globalAlpha=1}
+      for(const c of cells){if(c.st==='sealed')continue;const [x,y]=toPx(c);const born=clamp((now-c.born)/.4,0,1);let sc=.6+.4*ease(born);if(c.pop){const p=(now-c.pop)/.3;if(p<1)sc*=1+.25*Math.sin(p*Math.PI)}
+        drawCell(c,x,y,c.st==='strand'?1.12:sc,c.st==='strand'?1:born)}
+      if(cur&&cur.length)strandPath(cur,ptr.on?[ptr.x,ptr.y]:null,1);
+      const lt=state==='play'?now-tPlay+3:now-tState;
+      const placed=[];for(const l of labels){if(lt<l.until&&l.c.st==='free'){let [x,y]=toPx(l.c);y-=D.r*sizeOf(l.c.type)*1.7;x=clamp(x,60,W-60);
+        for(let k=0;k<6&&placed.some(p=>Math.abs(p[0]-x)<104&&Math.abs(p[1]-y)<27);k++)y-=27;placed.push([x,y]);drawLabel(INFO[l.c.type].name,INFO[l.c.type].col,x,y)}}
+      if(!ptr.on&&ptr.type==='mouse'&&state==='play'){for(const c of cells){if(c.st!=='free')continue;const [x,y]=toPx(c);if(Math.hypot(x-ptr.x,y-ptr.y)<D.r*sizeOf(c.type)*1.2){drawLabel(INFO[c.type].name,INFO[c.type].col,x,y-D.r*sizeOf(c.type)*1.7);break}}}}}
+  else if(state==='bang')drawBang(dt);
+  else drawAfter(dt);
+  cv.classList.toggle('aim',state==='play');
+  requestAnimationFrame(frame);
+}
+Promise.all(loads).then(()=>{layout();requestAnimationFrame(t=>{last=t;frame(t)})});
+
+/* ---------- debug: open with #debug ---------- */
+if(location.hash==='#debug'){const d=document.createElement('select');d.id='dbg';d.innerHTML='<option>force result</option>'+RES.map(r=>`<option>${r.id}</option>`).join('');stage.appendChild(d);
+  d.onchange=()=>{const id=d.value;if(!RBY[id])return;const c={oort:3,mich:3,mommy:3,dawk:3};if(id.startsWith('pure_'))c[id.slice(5)]=14;else if(id.startsWith('takeover_')){c.dawk=9;c[id.slice(9)]=8}else if(id.startsWith('pair_')){const [,a,b]=id.split('_');c[a]=9;c[b]=7}else if(id==='rock')TYPES.forEach(k=>c[k]=0);
+    resetRound();counts=c;TYPES.forEach(k=>first[k]=0);$('#title').hidden=true;$('#intro').hidden=true;$('#result').hidden=true;audioInit();startBang();result.id=id;window.__forced=id}}
+function forceResult(id){const c={oort:3,mich:3,mommy:3,dawk:3};if(id.startsWith('pure_'))c[id.slice(5)]=14;else if(id.startsWith('takeover_')){c.dawk=9;c[id.slice(9)]=8}else if(id.startsWith('pair_')){const [,a,b]=id.split('_');c[a]=9;c[b]=7}else if(id==='rock')TYPES.forEach(k=>c[k]=0);
+  anthemStop();resetRound();counts=c;particles=[];result={id,counts:{...c},pop:TYPES.reduce((s,k)=>s+c[k],0)+c.dawk};['#title','#intro','#tally','#hud'].forEach(q=>$(q).hidden=true);showResult()}
+window.__cultured={pickResult,RES,forceResult,get state(){return state},get result(){return result},D,get cells(){return cells}};
+}
+</script>
+</body>
+</html>
